@@ -1,0 +1,16 @@
+✔ streak 0 then false (1.4008ms)
+✔ streak 1 then false (0.2215ms)
+✔ streak 2 then false (0.1935ms)
+✔ streak 3 then false (0.1695ms)
+✔ streak 2 then true (0.1776ms)
+✔ streak 4 then true (0.1189ms)
+✔ streak 0 then true (0.1226ms)
+✔ five accelerated HTTP outage drills (1888.2249ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2157.7047

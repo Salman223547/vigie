@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Vigie · Service status</title>
+  <style>
+    body {
+      margin: 6vh auto;
+      max-width: 900px;
+      padding: 0 5%;
+      background: #0b1424;
+      color: #eff6ff;
+      font: 16px system-ui;
+    }
+    header,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    strong {
+      font: 700 22px monospace;
+      letter-spacing: 4px;
+      color: #66efd0;
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 60px);
+      letter-spacing: -2px;
+    }
+    article {
+      background: #132238;
+      padding: 4%;
+      border-radius: 18px;
+      margin: 20px auto;
+    }
+    small,
+    p {
+      color: #b3c5dd;
+    }
+    b {
+      color: #66efd0;
+    }
+    .red {
+      color: #ff927f;
+    }
+    section {
+      display: flex;
+      gap: 3px;
+      height: 60px;
+      margin: 24px 0;
+      align-items: end;
+    }
+    i {
+      flex: 1;
+      max-width: 24px;
+      background: #66efd0;
+      border-radius: 4px;
+    }
+    i.bad {
+      background: #ff927f;
+    }
+    aside {
+      border-top: 1px solid #334663;
+      padding: 14px 0;
+    }
+    button {
+      background: none;
+      color: white;
+      border: 1px solid #63819a;
+      padding: 10px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+  </style>
+  <header>
+    <strong>◉ VIGIE</strong><button onclick="load()">Refresh now ↻</button>
+  </header>
+  <h1>Service status</h1>
+  <p id="stamp">Connecting…</p>
+  <main></main>
+  <script>
+    const main = document.querySelector("main"),
+      stamp = document.querySelector("#stamp");
+    const time = (v) => new Date(v).toLocaleString();
+    async function load() {
+      try {
+        const list = await (
+          await fetch("/status", { cache: "no-store" })
+        ).json();
+        main.replaceChildren();
+        for (const { name, checks, incidents } of list) {
+          const a = document.createElement("article"),
+            c = checks[0];
+          a.innerHTML =
+            "<nav><h2></h2><b></b></nav><p></p><section></section><small>Oldest → newest · height shows response time · coral indicates a failure</small><h3>Recent incidents</h3>";
+          a.querySelector("h2").textContent = name;
+          const status = a.querySelector("b");
+          status.textContent = !c
+            ? "Pending"
+            : Date.now() - Date.parse(c.at_time) > 150000
+              ? "Stale"
+              : c.ok
+                ? "Operational"
+                : c.streak >= 3
+                  ? "Incident"
+                  : "Checking again";
+          if (status.textContent !== "Operational") status.className = "red";
+          if (c)
+            a.querySelector("p").textContent =
+              time(c.at_time) +
+              " · " +
+              (c.status || "Network error") +
+              " · " +
+              c.ms +
+              " ms · " +
+              checks.filter((v) => v.ok).length +
+              "/" +
+              checks.length +
+              " checks passed";
+          const peak = Math.max(1, ...checks.map((v) => v.ms));
+          for (const x of checks.reverse()) {
+            const bar = document.createElement("i");
+            bar.className = x.ok ? "" : "bad";
+            bar.style.height = 12 + (48 * x.ms) / peak + "px";
+            bar.title = time(x.at_time) + " · " + x.ms + " ms · " + x.status;
+            a.querySelector("section").append(bar);
+          }
+          if (!incidents.length) a.append("No incidents recorded.");
+          for (const x of incidents) {
+            const line = document.createElement("aside");
+            line.textContent =
+              time(x.opened) +
+              " → " +
+              (x.resolved ? time(x.resolved) : "Ongoing");
+            a.append(line);
+          }
+          main.append(a);
+        }
+        stamp.textContent =
+          "Checked every minute · Last refresh " +
+          new Date().toLocaleTimeString();
+      } catch {
+        main.replaceChildren();
+        stamp.textContent = "Status unavailable. Retrying shortly.";
+      }
+    }
+    load();
+    setInterval(load, 15000);
+  </script>
+</html>
